@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["NO_CRASH_HANDLER"],"fn":["restart_count"],"macro":[["crash_handler_config",1]],"struct":["CrashArgs","CrashConfig","CrashError"]};
+window.SIDEBAR_ITEMS = {"constant":["NO_CRASH_HANDLER"],"fn":["force_exit","restart_count"],"macro":[["crash_handler_config",1]],"struct":["CrashArgs","CrashConfig","CrashError"]};

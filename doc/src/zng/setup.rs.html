@@ -85,144 +85,185 @@
 <a href=#84 id=84 data-nosnippet>84</a>//!
 <a href=#85 id=85 data-nosnippet>85</a>//! #[cfg(windows)]
 <a href=#86 id=86 data-nosnippet>86</a>//! mod windows_setup {
-<a href=#87 id=87 data-nosnippet>87</a>//!     use zng::prelude::*;
-<a href=#88 id=88 data-nosnippet>88</a>//!     use zng::setup::{task as setup_task, *};
-<a href=#89 id=89 data-nosnippet>89</a>//!
-<a href=#90 id=90 data-nosnippet>90</a>//!     pub fn setup_main() {
-<a href=#91 id=91 data-nosnippet>91</a>//!         // connect if a valid SFX_ARGS is set.
-<a href=#92 id=92 data-nosnippet>92</a>//!         let sfx = match SfxClient::connect_blocking() {
-<a href=#93 id=93 data-nosnippet>93</a>//!             Ok(c) =&gt; c,
-<a href=#94 id=94 data-nosnippet>94</a>//!             Err(e) =&gt; return assert!(e.is_no_sfx(), "{e}"),
-<a href=#95 id=95 data-nosnippet>95</a>//!         };
-<a href=#96 id=96 data-nosnippet>96</a>//!
-<a href=#97 id=97 data-nosnippet>97</a>//!         // basic CLI parsing
-<a href=#98 id=98 data-nosnippet>98</a>//!         let destination = match sfx.sfx_args().get(1) {
-<a href=#99 id=99 data-nosnippet>99</a>//!             Some(d) =&gt; d.clone(),
-<a href=#100 id=100 data-nosnippet>100</a>//!             // print CLI help, SFX replicates all stdout/err
-<a href=#101 id=101 data-nosnippet>101</a>//!             None =&gt; return println!("{} DESTINATION", sfx.sfx_args()[0]),
-<a href=#102 id=102 data-nosnippet>102</a>//!         };
-<a href=#103 id=103 data-nosnippet>103</a>//!
-<a href=#104 id=104 data-nosnippet>104</a>//!         let mut app = APP.defaults().run_headless(false);
-<a href=#105 id=105 data-nosnippet>105</a>//!         app.run_task(async move {
-<a href=#106 id=106 data-nosnippet>106</a>//!             // define install operation
-<a href=#107 id=107 data-nosnippet>107</a>//!             let mut install_cfg = InstallConfig::new();
-<a href=#108 id=108 data-nosnippet>108</a>//!
-<a href=#109 id=109 data-nosnippet>109</a>//!             // first task, extract TAR read from SFX
-<a href=#110 id=110 data-nosnippet>110</a>//!             let data = sfx.read("data").await.unwrap().into_blocking().await;
-<a href=#111 id=111 data-nosnippet>111</a>//!             let extract_cfg = setup_task::ExtractTarConfig::from_sfx(data, destination.into());
-<a href=#112 id=112 data-nosnippet>112</a>//!             install_cfg.push::&lt;setup_task::ExtractTar&gt;("extract", extract_cfg);
-<a href=#113 id=113 data-nosnippet>113</a>//!
-<a href=#114 id=114 data-nosnippet>114</a>//!             // install
-<a href=#115 id=115 data-nosnippet>115</a>//!             let uninstall_cfg = SETUP.install(install_cfg, None).wait_rsp().await.unwrap();
-<a href=#116 id=116 data-nosnippet>116</a>//!         });
-<a href=#117 id=117 data-nosnippet>117</a>//!
-<a href=#118 id=118 data-nosnippet>118</a>//!         // interrupt normal app
-<a href=#119 id=119 data-nosnippet>119</a>//!         zng::env::exit(0);
-<a href=#120 id=120 data-nosnippet>120</a>//!     }
-<a href=#121 id=121 data-nosnippet>121</a>//! }
-<a href=#122 id=122 data-nosnippet>122</a>//! # fn app_main() { }
-<a href=#123 id=123 data-nosnippet>123</a>//! # }
-<a href=#124 id=124 data-nosnippet>124</a>//! ```
-<a href=#125 id=125 data-nosnippet>125</a>//!
-<a href=#126 id=126 data-nosnippet>126</a>//! In the example above a headless app is used to run a very simple install operation configured directly
-<a href=#127 id=127 data-nosnippet>127</a>//! from CLI. In a full setup app both CLI and UI modes should be provided, with a CLI parsed by something
-<a href=#128 id=128 data-nosnippet>128</a>//! more robust like [`clap::Parser::parse_from`].
-<a href=#129 id=129 data-nosnippet>129</a>//!
-<a href=#130 id=130 data-nosnippet>130</a>//! The following example shows a [`SetupWizard!`] that does the same simple install operation, configured
-<a href=#131 id=131 data-nosnippet>131</a>//! by the user using a GUI.
-<a href=#132 id=132 data-nosnippet>132</a>//!
-<a href=#133 id=133 data-nosnippet>133</a>//! ```
-<a href=#134 id=134 data-nosnippet>134</a>//! # use zng::prelude::*;
-<a href=#135 id=135 data-nosnippet>135</a>//! # use zng::setup::{task as setup_task, *};
-<a href=#136 id=136 data-nosnippet>136</a>//! # use zng::wizard::WIZARD;
-<a href=#137 id=137 data-nosnippet>137</a>//! # fn demo(sfx: SfxClient) -&gt; UiNode {
-<a href=#138 id=138 data-nosnippet>138</a>//! let destination_page = page::InstallDirPage::new();
-<a href=#139 id=139 data-nosnippet>139</a>//! let destination = destination_page.install_dir.clone();
-<a href=#140 id=140 data-nosnippet>140</a>//! SetupWizard! {
-<a href=#141 id=141 data-nosnippet>141</a>//!     // Set window title from page
-<a href=#142 id=142 data-nosnippet>142</a>//!     get_title = WINDOW.vars().title();
-<a href=#143 id=143 data-nosnippet>143</a>//!
-<a href=#144 id=144 data-nosnippet>144</a>//!     pages = vec![page::WelcomePage::new("").build(), destination_page.build()];
-<a href=#145 id=145 data-nosnippet>145</a>//!     setup_op = SetupOp::Install;
-<a href=#146 id=146 data-nosnippet>146</a>//!
-<a href=#147 id=147 data-nosnippet>147</a>//!     on_begin = async_hn!(destination, sfx, |args| {
-<a href=#148 id=148 data-nosnippet>148</a>//!         args.propagation.stop();
+<a href=#87 id=87 data-nosnippet>87</a>//!     use std::path::PathBuf;
+<a href=#88 id=88 data-nosnippet>88</a>//!     use zng::prelude::*;
+<a href=#89 id=89 data-nosnippet>89</a>//!     use zng::setup::{task as setup_task, *};
+<a href=#90 id=90 data-nosnippet>90</a>//!
+<a href=#91 id=91 data-nosnippet>91</a>//!     pub fn setup_main() {
+<a href=#92 id=92 data-nosnippet>92</a>//!         install_main();
+<a href=#93 id=93 data-nosnippet>93</a>//!         uninstall_main();
+<a href=#94 id=94 data-nosnippet>94</a>//!     }
+<a href=#95 id=95 data-nosnippet>95</a>//!
+<a href=#96 id=96 data-nosnippet>96</a>//!     fn install_main() {
+<a href=#97 id=97 data-nosnippet>97</a>//!         // connect if a valid SFX_ARGS is set.
+<a href=#98 id=98 data-nosnippet>98</a>//!         let sfx = match SfxClient::connect_blocking() {
+<a href=#99 id=99 data-nosnippet>99</a>//!             Ok(c) =&gt; c,
+<a href=#100 id=100 data-nosnippet>100</a>//!             Err(e) =&gt; return assert!(e.is_no_sfx(), "{e}"),
+<a href=#101 id=101 data-nosnippet>101</a>//!         };
+<a href=#102 id=102 data-nosnippet>102</a>//!
+<a href=#103 id=103 data-nosnippet>103</a>//!         // basic CLI parsing
+<a href=#104 id=104 data-nosnippet>104</a>//!         let destination = match sfx.sfx_args().get(1) {
+<a href=#105 id=105 data-nosnippet>105</a>//!             Some(d) =&gt; PathBuf::from(d.clone()),
+<a href=#106 id=106 data-nosnippet>106</a>//!             // print CLI help, SFX replicates all stdout/err
+<a href=#107 id=107 data-nosnippet>107</a>//!             None =&gt; return println!("{} DESTINATION", sfx.sfx_args()[0]),
+<a href=#108 id=108 data-nosnippet>108</a>//!         };
+<a href=#109 id=109 data-nosnippet>109</a>//!
+<a href=#110 id=110 data-nosnippet>110</a>//!         let mut app = APP.defaults().run_headless(false);
+<a href=#111 id=111 data-nosnippet>111</a>//!         app.run_task(async move {
+<a href=#112 id=112 data-nosnippet>112</a>//!             // define install operation
+<a href=#113 id=113 data-nosnippet>113</a>//!             let mut install_cfg = InstallConfig::new();
+<a href=#114 id=114 data-nosnippet>114</a>//!
+<a href=#115 id=115 data-nosnippet>115</a>//!             // first task, extract TAR read from SFX
+<a href=#116 id=116 data-nosnippet>116</a>//!             let extract_cfg = setup_task::ExtractTarConfig::from_sfx(sfx.read_deferred("data"), destination.clone());
+<a href=#117 id=117 data-nosnippet>117</a>//!             install_cfg.push::&lt;setup_task::ExtractTar&gt;("extract", extract_cfg);
+<a href=#118 id=118 data-nosnippet>118</a>//!
+<a href=#119 id=119 data-nosnippet>119</a>//!             // second task, copy installer exe because it is the app exe too
+<a href=#120 id=120 data-nosnippet>120</a>//!             let app_exe = destination.join("bin/my-app.exe");
+<a href=#121 id=121 data-nosnippet>121</a>//!             let copy_exe_cfg = setup_task::CopyCurrentExeConfig::new(app_exe.clone());
+<a href=#122 id=122 data-nosnippet>122</a>//!             install_cfg.push::&lt;setup_task::CopyCurrentExe&gt;("", copy_exe_cfg);
+<a href=#123 id=123 data-nosnippet>123</a>//!
+<a href=#124 id=124 data-nosnippet>124</a>//!             // third task, register app exe as self uninstaller
+<a href=#125 id=125 data-nosnippet>125</a>//!             let register_cfg = setup_task::RegisterUninstallerConfig::new_su(app_exe, destination);
+<a href=#126 id=126 data-nosnippet>126</a>//!             install_cfg.push::&lt;setup_task::RegisterUninstaller&gt;("", register_cfg);
+<a href=#127 id=127 data-nosnippet>127</a>//!
+<a href=#128 id=128 data-nosnippet>128</a>//!             // install and save uninstaller data
+<a href=#129 id=129 data-nosnippet>129</a>//!             SETUP.install_save(install_cfg, None).wait_rsp().await.unwrap();
+<a href=#130 id=130 data-nosnippet>130</a>//!         });
+<a href=#131 id=131 data-nosnippet>131</a>//!
+<a href=#132 id=132 data-nosnippet>132</a>//!         zng::env::exit(0);
+<a href=#133 id=133 data-nosnippet>133</a>//!     }
+<a href=#134 id=134 data-nosnippet>134</a>//!
+<a href=#135 id=135 data-nosnippet>135</a>//!     fn uninstall_main() {
+<a href=#136 id=136 data-nosnippet>136</a>//!         // gets if is running from a temporary uninstaller copy
+<a href=#137 id=137 data-nosnippet>137</a>//!         let su = match SelfUninstallArgs::parse() {
+<a href=#138 id=138 data-nosnippet>138</a>//!             Some(su) =&gt; su,
+<a href=#139 id=139 data-nosnippet>139</a>//!             None =&gt; return,
+<a href=#140 id=140 data-nosnippet>140</a>//!         };
+<a href=#141 id=141 data-nosnippet>141</a>//!
+<a href=#142 id=142 data-nosnippet>142</a>//!         let mut app = APP.defaults().run_headless(false);
+<a href=#143 id=143 data-nosnippet>143</a>//!         app.run_task(async move {
+<a href=#144 id=144 data-nosnippet>144</a>//!             // SETUP.register_task_type(..); // register any custom setup task
+<a href=#145 id=145 data-nosnippet>145</a>//!
+<a href=#146 id=146 data-nosnippet>146</a>//!             // load `UninstallConfig` and run uninstall
+<a href=#147 id=147 data-nosnippet>147</a>//!             SETUP.uninstall_load(su.install_location().to_path_buf()).wait_rsp().await.unwrap();
+<a href=#148 id=148 data-nosnippet>148</a>//!         });
 <a href=#149 id=149 data-nosnippet>149</a>//!
-<a href=#150 id=150 data-nosnippet>150</a>//!         // define install operation
-<a href=#151 id=151 data-nosnippet>151</a>//!         let mut install_cfg = InstallConfig::new();
-<a href=#152 id=152 data-nosnippet>152</a>//!
-<a href=#153 id=153 data-nosnippet>153</a>//!         // first task, extract TAR read from SFX
-<a href=#154 id=154 data-nosnippet>154</a>//!         let data = sfx.read("data").await.unwrap().into_blocking().await;
-<a href=#155 id=155 data-nosnippet>155</a>//!         let extract_cfg = setup_task::ExtractTarConfig::from_sfx(data, destination.get());
-<a href=#156 id=156 data-nosnippet>156</a>//!         install_cfg.push::&lt;setup_task::ExtractTar&gt;("extract", extract_cfg);
-<a href=#157 id=157 data-nosnippet>157</a>//!
-<a href=#158 id=158 data-nosnippet>158</a>//!         // begin install
-<a href=#159 id=159 data-nosnippet>159</a>//!         let r = SETUP.install(install_cfg, None);
+<a href=#150 id=150 data-nosnippet>150</a>//!         zng::env::exit(0);
+<a href=#151 id=151 data-nosnippet>151</a>//!     }
+<a href=#152 id=152 data-nosnippet>152</a>//! }
+<a href=#153 id=153 data-nosnippet>153</a>//! # fn app_main() { }
+<a href=#154 id=154 data-nosnippet>154</a>//! # }
+<a href=#155 id=155 data-nosnippet>155</a>//! ```
+<a href=#156 id=156 data-nosnippet>156</a>//!
+<a href=#157 id=157 data-nosnippet>157</a>//! In the example above a headless app is used to run a very simple install operation configured directly
+<a href=#158 id=158 data-nosnippet>158</a>//! from CLI. In a full setup app both CLI and UI modes should be provided, with a CLI parsed by something
+<a href=#159 id=159 data-nosnippet>159</a>//! more robust like [`clap::Parser::parse_from`].
 <a href=#160 id=160 data-nosnippet>160</a>//!
-<a href=#161 id=161 data-nosnippet>161</a>//!         // go to progress page, wizard cannot back to `pages` after this call
-<a href=#162 id=162 data-nosnippet>162</a>//!         WIZARD.selected_page().set(page::StatusPage::new().build());
+<a href=#161 id=161 data-nosnippet>161</a>//! The following example shows a [`SetupWizard!`] that does the same simple install operation, configured
+<a href=#162 id=162 data-nosnippet>162</a>//! by the user using a GUI.
 <a href=#163 id=163 data-nosnippet>163</a>//!
-<a href=#164 id=164 data-nosnippet>164</a>//!         // wait
-<a href=#165 id=165 data-nosnippet>165</a>//!         let uninstall_cfg = r.wait_rsp().await.unwrap();
-<a href=#166 id=166 data-nosnippet>166</a>//!
-<a href=#167 id=167 data-nosnippet>167</a>//!         // go to finish page
-<a href=#168 id=168 data-nosnippet>168</a>//!         WIZARD.selected_page().set(page::FinishPage::new().build());
-<a href=#169 id=169 data-nosnippet>169</a>//!     });
-<a href=#170 id=170 data-nosnippet>170</a>//! }
-<a href=#171 id=171 data-nosnippet>171</a>//! # }
-<a href=#172 id=172 data-nosnippet>172</a>//! ```
-<a href=#173 id=173 data-nosnippet>173</a>//!
-<a href=#174 id=174 data-nosnippet>174</a>//! [`SETUP.install`]: SETUP::install
-<a href=#175 id=175 data-nosnippet>175</a>//! [`SetupWizard!`]: struct@SetupWizard
-<a href=#176 id=176 data-nosnippet>176</a>//! [`clap::Parser::parse_from`]: https://docs.rs/clap/latest/clap/trait.Parser.html#method.parse_from
+<a href=#164 id=164 data-nosnippet>164</a>//! ```
+<a href=#165 id=165 data-nosnippet>165</a>//! # use zng::prelude::*;
+<a href=#166 id=166 data-nosnippet>166</a>//! # use zng::setup::{task as setup_task, *};
+<a href=#167 id=167 data-nosnippet>167</a>//! # use zng::wizard::WIZARD;
+<a href=#168 id=168 data-nosnippet>168</a>//! # fn same_install_cfg() -&gt; InstallConfig {
+<a href=#169 id=169 data-nosnippet>169</a>//! # InstallConfig::new()
+<a href=#170 id=170 data-nosnippet>170</a>//! # }
+<a href=#171 id=171 data-nosnippet>171</a>//! # fn demo(sfx: SfxClient) -&gt; UiNode {
+<a href=#172 id=172 data-nosnippet>172</a>//! let destination_page = page::InstallDirPage::new();
+<a href=#173 id=173 data-nosnippet>173</a>//! let destination = destination_page.install_dir.clone();
+<a href=#174 id=174 data-nosnippet>174</a>//! SetupWizard! {
+<a href=#175 id=175 data-nosnippet>175</a>//!     // Set window title from page
+<a href=#176 id=176 data-nosnippet>176</a>//!     get_title = WINDOW.vars().title();
 <a href=#177 id=177 data-nosnippet>177</a>//!
-<a href=#178 id=178 data-nosnippet>178</a>//! # Full API
-<a href=#179 id=179 data-nosnippet>179</a>//!
-<a href=#180 id=180 data-nosnippet>180</a>//! See [`zng_ext_setup`] and [`zng_wgt_setup`] for the full API.
-<a href=#181 id=181 data-nosnippet>181</a>
-<a href=#182 id=182 data-nosnippet>182</a></span><span class="kw">pub use </span>zng_wgt_setup::{APP_ID_VAR, APP_NAME_VAR, APP_ORG_VAR, APP_VERSION_VAR, SETUP_OP_VAR, SetupOp, SetupWizard};
-<a href=#183 id=183 data-nosnippet>183</a>
-<a href=#184 id=184 data-nosnippet>184</a><span class="kw">pub use </span>zng_ext_setup::{
-<a href=#185 id=185 data-nosnippet>185</a>    InstallConfig, PreparedInstallConfig, SETUP, SetupError, SetupErrorState, SetupOpStatus, SetupStatus, SfxClient, SfxDataInfo, SfxError,
-<a href=#186 id=186 data-nosnippet>186</a>    UninstallConfig,
-<a href=#187 id=187 data-nosnippet>187</a>};
-<a href=#188 id=188 data-nosnippet>188</a>
-<a href=#189 id=189 data-nosnippet>189</a><span class="doccomment">/// Common setup tasks and custom task API.
-<a href=#190 id=190 data-nosnippet>190</a>///
-<a href=#191 id=191 data-nosnippet>191</a>/// Setup tasks can be instantiated with [`InstallConfig::push`], usually after configuration
-<a href=#192 id=192 data-nosnippet>192</a>/// is collected using a [`SetupWizard!`] or CLI.
-<a href=#193 id=193 data-nosnippet>193</a>///
-<a href=#194 id=194 data-nosnippet>194</a>/// [`SetupWizard!`]: struct@SetupWizard
-<a href=#195 id=195 data-nosnippet>195</a>///
-<a href=#196 id=196 data-nosnippet>196</a>/// # Full API
-<a href=#197 id=197 data-nosnippet>197</a>///
-<a href=#198 id=198 data-nosnippet>198</a>/// See [`zng_ext_setup::task`] for the full API.
-<a href=#199 id=199 data-nosnippet>199</a></span><span class="kw">pub mod </span>task {
-<a href=#200 id=200 data-nosnippet>200</a>    <span class="kw">pub use </span>zng_ext_setup::task::{
-<a href=#201 id=201 data-nosnippet>201</a>        CopyCurrentExe, CopyCurrentExeConfig, ExtractTar, ExtractTarConfig, SetupTask, SetupTaskError, TaskTypeId,
-<a href=#202 id=202 data-nosnippet>202</a>    };
-<a href=#203 id=203 data-nosnippet>203</a>
-<a href=#204 id=204 data-nosnippet>204</a>    <span class="attr">#[cfg(windows)]
-<a href=#205 id=205 data-nosnippet>205</a>    </span><span class="kw">pub use </span>zng_ext_setup::task::{RegisterFileTypes, RegisterFileTypesConfig, RegisterUninstaller, RegisterUninstallerConfig};
-<a href=#206 id=206 data-nosnippet>206</a>
-<a href=#207 id=207 data-nosnippet>207</a>    <span class="attr">#[cfg(any(windows, target_os = <span class="string">"linux"</span>))]
-<a href=#208 id=208 data-nosnippet>208</a>    </span><span class="kw">pub use </span>zng_ext_setup::task::{CreateShortcut, CreateShortcutConfig};
-<a href=#209 id=209 data-nosnippet>209</a>}
-<a href=#210 id=210 data-nosnippet>210</a>
-<a href=#211 id=211 data-nosnippet>211</a><span class="doccomment">/// Common setup wizard pages.
-<a href=#212 id=212 data-nosnippet>212</a>///
-<a href=#213 id=213 data-nosnippet>213</a>/// The types in this module are builders for [`zng::wizard::Page`] instances that
-<a href=#214 id=214 data-nosnippet>214</a>/// can be used with [`SetupWizard!`].
-<a href=#215 id=215 data-nosnippet>215</a>///
-<a href=#216 id=216 data-nosnippet>216</a>/// [`SetupWizard!`]: struct@SetupWizard
-<a href=#217 id=217 data-nosnippet>217</a>///
-<a href=#218 id=218 data-nosnippet>218</a>/// # Full API
-<a href=#219 id=219 data-nosnippet>219</a>///
-<a href=#220 id=220 data-nosnippet>220</a>/// See [`zng_wgt_setup::page`] for the full API.
-<a href=#221 id=221 data-nosnippet>221</a></span><span class="kw">pub mod </span>page {
-<a href=#222 id=222 data-nosnippet>222</a>    <span class="kw">pub use </span>zng_wgt_setup::page::{
-<a href=#223 id=223 data-nosnippet>223</a>        EulaPage, EulaTxt, FailedPage, FailedTaskInfoFnArgs, FinishAction, FinishPage, InstallDirPage, OptionalTask, OptionalTaskGroup,
-<a href=#224 id=224 data-nosnippet>224</a>        OptionalTasksPage, StatusPage, StatusTaskInfoFnArgs, TaskInfo, WelcomePage,
-<a href=#225 id=225 data-nosnippet>225</a>    };
-<a href=#226 id=226 data-nosnippet>226</a>}
+<a href=#178 id=178 data-nosnippet>178</a>//!     pages = vec![page::WelcomePage::new("").build(), destination_page.build()];
+<a href=#179 id=179 data-nosnippet>179</a>//!     setup_op = SetupOp::Install;
+<a href=#180 id=180 data-nosnippet>180</a>//!
+<a href=#181 id=181 data-nosnippet>181</a>//!     on_begin = async_hn!(destination, sfx, |args| {
+<a href=#182 id=182 data-nosnippet>182</a>//!         args.propagation.stop();
+<a href=#183 id=183 data-nosnippet>183</a>//!
+<a href=#184 id=184 data-nosnippet>184</a>//!         // define install operation
+<a href=#185 id=185 data-nosnippet>185</a>//!         let install_cfg = same_install_cfg();
+<a href=#186 id=186 data-nosnippet>186</a>//!
+<a href=#187 id=187 data-nosnippet>187</a>//!         // begin install
+<a href=#188 id=188 data-nosnippet>188</a>//!         let r = SETUP.install(install_cfg, None);
+<a href=#189 id=189 data-nosnippet>189</a>//!
+<a href=#190 id=190 data-nosnippet>190</a>//!         // go to progress page, wizard cannot back to `pages` after this call
+<a href=#191 id=191 data-nosnippet>191</a>//!         WIZARD.selected_page().set(page::StatusPage::new().build());
+<a href=#192 id=192 data-nosnippet>192</a>//!
+<a href=#193 id=193 data-nosnippet>193</a>//!         // wait install
+<a href=#194 id=194 data-nosnippet>194</a>//!         let uninstall_cfg = r.wait_rsp().await.unwrap();
+<a href=#195 id=195 data-nosnippet>195</a>//!
+<a href=#196 id=196 data-nosnippet>196</a>//!         // go to finish page
+<a href=#197 id=197 data-nosnippet>197</a>//!         WIZARD.selected_page().set(page::FinishPage::new().build());
+<a href=#198 id=198 data-nosnippet>198</a>//!     });
+<a href=#199 id=199 data-nosnippet>199</a>//! }
+<a href=#200 id=200 data-nosnippet>200</a>//! # }
+<a href=#201 id=201 data-nosnippet>201</a>//! ```
+<a href=#202 id=202 data-nosnippet>202</a>//!
+<a href=#203 id=203 data-nosnippet>203</a>//! [`SETUP.install`]: SETUP::install
+<a href=#204 id=204 data-nosnippet>204</a>//! [`SetupWizard!`]: struct@SetupWizard
+<a href=#205 id=205 data-nosnippet>205</a>//! [`clap::Parser::parse_from`]: https://docs.rs/clap/latest/clap/trait.Parser.html#method.parse_from
+<a href=#206 id=206 data-nosnippet>206</a>//!
+<a href=#207 id=207 data-nosnippet>207</a>//! ### Self Uninstall
+<a href=#208 id=208 data-nosnippet>208</a>//!
+<a href=#209 id=209 data-nosnippet>209</a>//! On uninstall the app executable needs to run as a setup app again, this time as an uninstaller. Because the
+<a href=#210 id=210 data-nosnippet>210</a>//! app executable also needs to be removed it first copies itself to a temp dir, runs that copy as the uninstaller,
+<a href=#211 id=211 data-nosnippet>211</a>//! running is a way that causes the uninstaller exe to also be removed once the process exits.
+<a href=#212 id=212 data-nosnippet>212</a>//!
+<a href=#213 id=213 data-nosnippet>213</a>//! This entire dance happens automatically if you use `RegisterUninstallerConfig::new_su` to register the uninstaller.
+<a href=#214 id=214 data-nosnippet>214</a>//! Compiling with setup feature generates an `on_process_start!` handler that intercepts the uninstall request, creates
+<a href=#215 id=215 data-nosnippet>215</a>//! the temporary copy and runs it.
+<a href=#216 id=216 data-nosnippet>216</a>//!
+<a href=#217 id=217 data-nosnippet>217</a>//! The [`SelfUninstallArgs::parse`] is `Some(_)` when the process is running as an uninstall setup.
+<a href=#218 id=218 data-nosnippet>218</a>//!
+<a href=#219 id=219 data-nosnippet>219</a>//! # Full API
+<a href=#220 id=220 data-nosnippet>220</a>//!
+<a href=#221 id=221 data-nosnippet>221</a>//! See [`zng_ext_setup`] and [`zng_wgt_setup`] for the full API.
+<a href=#222 id=222 data-nosnippet>222</a>
+<a href=#223 id=223 data-nosnippet>223</a></span><span class="kw">pub use </span>zng_wgt_setup::{APP_ID_VAR, APP_NAME_VAR, APP_ORG_VAR, APP_VERSION_VAR, SETUP_OP_VAR, SetupOp, SetupWizard};
+<a href=#224 id=224 data-nosnippet>224</a>
+<a href=#225 id=225 data-nosnippet>225</a><span class="kw">pub use </span>zng_ext_setup::{
+<a href=#226 id=226 data-nosnippet>226</a>    InstallConfig, PreparedInstallConfig, SETUP, SelfUninstallArgs, SetupError, SetupErrorState, SetupOpStatus, SetupStatus, SfxClient,
+<a href=#227 id=227 data-nosnippet>227</a>    SfxDataInfo, SfxError, UninstallConfig, exit_code,
+<a href=#228 id=228 data-nosnippet>228</a>};
+<a href=#229 id=229 data-nosnippet>229</a>
+<a href=#230 id=230 data-nosnippet>230</a><span class="doccomment">/// Common setup tasks and custom task API.
+<a href=#231 id=231 data-nosnippet>231</a>///
+<a href=#232 id=232 data-nosnippet>232</a>/// Setup tasks can be instantiated with [`InstallConfig::push`], usually after configuration
+<a href=#233 id=233 data-nosnippet>233</a>/// is collected using a [`SetupWizard!`] or CLI.
+<a href=#234 id=234 data-nosnippet>234</a>///
+<a href=#235 id=235 data-nosnippet>235</a>/// [`SetupWizard!`]: struct@SetupWizard
+<a href=#236 id=236 data-nosnippet>236</a>///
+<a href=#237 id=237 data-nosnippet>237</a>/// # Full API
+<a href=#238 id=238 data-nosnippet>238</a>///
+<a href=#239 id=239 data-nosnippet>239</a>/// See [`zng_ext_setup::task`] for the full API.
+<a href=#240 id=240 data-nosnippet>240</a></span><span class="kw">pub mod </span>task {
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="kw">pub use </span>zng_ext_setup::task::{
+<a href=#242 id=242 data-nosnippet>242</a>        CopyCurrentExe, CopyCurrentExeConfig, ExtractTar, ExtractTarConfig, SetupTask, SetupTaskError, TaskTypeId,
+<a href=#243 id=243 data-nosnippet>243</a>    };
+<a href=#244 id=244 data-nosnippet>244</a>
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="attr">#[cfg(windows)]
+<a href=#246 id=246 data-nosnippet>246</a>    </span><span class="kw">pub use </span>zng_ext_setup::task::{RegisterFileTypes, RegisterFileTypesConfig, RegisterUninstaller, RegisterUninstallerConfig};
+<a href=#247 id=247 data-nosnippet>247</a>
+<a href=#248 id=248 data-nosnippet>248</a>    <span class="attr">#[cfg(any(windows, target_os = <span class="string">"linux"</span>))]
+<a href=#249 id=249 data-nosnippet>249</a>    </span><span class="kw">pub use </span>zng_ext_setup::task::{CreateShortcut, CreateShortcutConfig};
+<a href=#250 id=250 data-nosnippet>250</a>}
+<a href=#251 id=251 data-nosnippet>251</a>
+<a href=#252 id=252 data-nosnippet>252</a><span class="doccomment">/// Common setup wizard pages.
+<a href=#253 id=253 data-nosnippet>253</a>///
+<a href=#254 id=254 data-nosnippet>254</a>/// The types in this module are builders for [`zng::wizard::Page`] instances that
+<a href=#255 id=255 data-nosnippet>255</a>/// can be used with [`SetupWizard!`].
+<a href=#256 id=256 data-nosnippet>256</a>///
+<a href=#257 id=257 data-nosnippet>257</a>/// [`SetupWizard!`]: struct@SetupWizard
+<a href=#258 id=258 data-nosnippet>258</a>///
+<a href=#259 id=259 data-nosnippet>259</a>/// # Full API
+<a href=#260 id=260 data-nosnippet>260</a>///
+<a href=#261 id=261 data-nosnippet>261</a>/// See [`zng_wgt_setup::page`] for the full API.
+<a href=#262 id=262 data-nosnippet>262</a></span><span class="kw">pub mod </span>page {
+<a href=#263 id=263 data-nosnippet>263</a>    <span class="kw">pub use </span>zng_wgt_setup::page::{
+<a href=#264 id=264 data-nosnippet>264</a>        EulaPage, EulaTxt, FailedPage, FailedTaskInfoFnArgs, FinishAction, FinishPage, InstallDirPage, OptionalTask, OptionalTaskGroup,
+<a href=#265 id=265 data-nosnippet>265</a>        OptionalTasksPage, StatusPage, StatusTaskInfoFnArgs, TaskInfo, WelcomePage,
+<a href=#266 id=266 data-nosnippet>266</a>    };
+<a href=#267 id=267 data-nosnippet>267</a>}
 </code></pre></div></section></main></body></html>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["debug_dialog"],"macro":[["crash_handler_config",1]],"struct":["CrashArgs","CrashConfig","CrashError"]};
+window.SIDEBAR_ITEMS = {"fn":["debug_dialog","force_exit"],"macro":[["crash_handler_config",1]],"struct":["CrashArgs","CrashConfig","CrashError"]};
