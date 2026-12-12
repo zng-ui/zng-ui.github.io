@@ -437,7 +437,7 @@
 <a href=#437 id=437 data-nosnippet>437</a>    /// [`body`]: field@Request::body
 <a href=#438 id=438 data-nosnippet>438</a>    </span><span class="kw">pub fn </span>body_json&lt;T: Serialize&gt;(<span class="kw-2">mut </span><span class="self">self</span>, body: <span class="kw-2">&amp;</span>T) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, Error&gt; {
 <a href=#439 id=439 data-nosnippet>439</a>        <span class="kw">if </span>!<span class="self">self</span>.headers.contains_key(<span class="string">"Content-Type"</span>) {
-<a href=#440 id=440 data-nosnippet>440</a>            <span class="self">self </span>= <span class="self">self</span>.header(<span class="string">"Content-Type"</span>, <span class="string">"text/json; charset=utf-8"</span>)<span class="question-mark">?</span>;
+<a href=#440 id=440 data-nosnippet>440</a>            <span class="self">self </span>= <span class="self">self</span>.header(<span class="string">"Content-Type"</span>, <span class="string">"application/json; charset=utf-8"</span>)<span class="question-mark">?</span>;
 <a href=#441 id=441 data-nosnippet>441</a>        }
 <a href=#442 id=442 data-nosnippet>442</a>        <span class="kw">let </span>body = serde_json::to_vec(body)<span class="question-mark">?</span>;
 <a href=#443 id=443 data-nosnippet>443</a>        <span class="prelude-val">Ok</span>(<span class="self">self</span>.body(IpcBytes::from_vec_blocking(body)<span class="question-mark">?</span>))
@@ -850,7 +850,7 @@
 <a href=#850 id=850 data-nosnippet>850</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = <span class="self">self</span>.status.canonical_reason() {
 <a href=#851 id=851 data-nosnippet>851</a>            <span class="macro">write!</span>(f, <span class="string">" {r}"</span>)<span class="question-mark">?</span>;
 <a href=#852 id=852 data-nosnippet>852</a>        }
-<a href=#853 id=853 data-nosnippet>853</a>        <span class="kw">if </span>f.alternate() &amp;&amp; <span class="self">self</span>.body.is_empty() {
+<a href=#853 id=853 data-nosnippet>853</a>        <span class="kw">if </span>f.alternate() &amp;&amp; !<span class="self">self</span>.body.is_empty() {
 <a href=#854 id=854 data-nosnippet>854</a>            <span class="kw">for </span>line <span class="kw">in </span><span class="self">self</span>.body.lines() {
 <a href=#855 id=855 data-nosnippet>855</a>                <span class="macro">write!</span>(f, <span class="string">"\n   {line}"</span>)<span class="question-mark">?</span>;
 <a href=#856 id=856 data-nosnippet>856</a>            }

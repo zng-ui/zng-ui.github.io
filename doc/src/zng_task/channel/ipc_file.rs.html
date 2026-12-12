@@ -371,35 +371,41 @@
 <a href=#371 id=371 data-nosnippet>371</a><span class="attr">#[cfg(all(ipc, windows))]
 <a href=#372 id=372 data-nosnippet>372</a></span><span class="kw">fn </span>duplicate_handle_for_process(process_id: u32, handle: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
 <a href=#373 id=373 data-nosnippet>373</a>    <span class="kw">unsafe </span>{
-<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">use </span>windows_sys::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE};
-<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">use </span>windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE};
+<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">use </span>windows::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE};
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">use </span>windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE};
 <a href=#376 id=376 data-nosnippet>376</a>
-<a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">let </span>target_process = OpenProcess(PROCESS_DUP_HANDLE, <span class="number">0</span>, process_id);
-<a href=#378 id=378 data-nosnippet>378</a>        <span class="kw">if </span>!target_process.is_null() {
-<a href=#379 id=379 data-nosnippet>379</a>            <span class="kw">let </span><span class="kw-2">mut </span>target_handle: HANDLE = std::ptr::null_mut();
-<a href=#380 id=380 data-nosnippet>380</a>            <span class="kw">let </span>success = DuplicateHandle(
-<a href=#381 id=381 data-nosnippet>381</a>                GetCurrentProcess(),
-<a href=#382 id=382 data-nosnippet>382</a>                handle <span class="kw">as </span>HANDLE,
-<a href=#383 id=383 data-nosnippet>383</a>                target_process,
-<a href=#384 id=384 data-nosnippet>384</a>                <span class="kw-2">&amp;mut </span>target_handle,
-<a href=#385 id=385 data-nosnippet>385</a>                <span class="number">0</span>,
-<a href=#386 id=386 data-nosnippet>386</a>                <span class="number">0</span>,
-<a href=#387 id=387 data-nosnippet>387</a>                DUPLICATE_SAME_ACCESS,
-<a href=#388 id=388 data-nosnippet>388</a>            );
-<a href=#389 id=389 data-nosnippet>389</a>
-<a href=#390 id=390 data-nosnippet>390</a>            windows_sys::Win32::Foundation::CloseHandle(target_process);
-<a href=#391 id=391 data-nosnippet>391</a>
-<a href=#392 id=392 data-nosnippet>392</a>            <span class="kw">if </span>success != <span class="number">0 </span>{
-<a href=#393 id=393 data-nosnippet>393</a>                <span class="prelude-val">Some</span>(target_handle <span class="kw">as </span>usize)
-<a href=#394 id=394 data-nosnippet>394</a>            } <span class="kw">else </span>{
-<a href=#395 id=395 data-nosnippet>395</a>                <span class="kw">let </span>error_code = windows_sys::Win32::Foundation::GetLastError();
-<a href=#396 id=396 data-nosnippet>396</a>                <span class="macro">tracing::error!</span>(<span class="string">"failed to duplicate IpcFile handle, error code: {error_code:x}"</span>);
-<a href=#397 id=397 data-nosnippet>397</a>                <span class="prelude-val">None
-<a href=#398 id=398 data-nosnippet>398</a>            </span>}
-<a href=#399 id=399 data-nosnippet>399</a>        } <span class="kw">else </span>{
-<a href=#400 id=400 data-nosnippet>400</a>            <span class="macro">tracing::error!</span>(<span class="string">"failed to connect to target process for IpcFile handle duplication"</span>);
-<a href=#401 id=401 data-nosnippet>401</a>            <span class="prelude-val">None
-<a href=#402 id=402 data-nosnippet>402</a>        </span>}
-<a href=#403 id=403 data-nosnippet>403</a>    }
-<a href=#404 id=404 data-nosnippet>404</a>}
+<a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">let </span>target_process = <span class="kw">match </span>OpenProcess(PROCESS_DUP_HANDLE, <span class="bool-val">false</span>, process_id) {
+<a href=#378 id=378 data-nosnippet>378</a>            <span class="prelude-val">Ok</span>(p) =&gt; p,
+<a href=#379 id=379 data-nosnippet>379</a>            <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#380 id=380 data-nosnippet>380</a>                <span class="macro">tracing::error!</span>(<span class="string">"cannot open process for IpcFile handle duplication, {e}"</span>);
+<a href=#381 id=381 data-nosnippet>381</a>                <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#382 id=382 data-nosnippet>382</a>            }
+<a href=#383 id=383 data-nosnippet>383</a>        };
+<a href=#384 id=384 data-nosnippet>384</a>        <span class="kw">if </span>!target_process.<span class="number">0</span>.is_null() {
+<a href=#385 id=385 data-nosnippet>385</a>            <span class="kw">let </span><span class="kw-2">mut </span>target_handle: HANDLE = HANDLE(std::ptr::null_mut());
+<a href=#386 id=386 data-nosnippet>386</a>            <span class="kw">let </span>result = DuplicateHandle(
+<a href=#387 id=387 data-nosnippet>387</a>                GetCurrentProcess(),
+<a href=#388 id=388 data-nosnippet>388</a>                HANDLE(handle <span class="kw">as _</span>),
+<a href=#389 id=389 data-nosnippet>389</a>                target_process,
+<a href=#390 id=390 data-nosnippet>390</a>                <span class="kw-2">&amp;mut </span>target_handle,
+<a href=#391 id=391 data-nosnippet>391</a>                <span class="number">0</span>,
+<a href=#392 id=392 data-nosnippet>392</a>                <span class="bool-val">false</span>,
+<a href=#393 id=393 data-nosnippet>393</a>                DUPLICATE_SAME_ACCESS,
+<a href=#394 id=394 data-nosnippet>394</a>            );
+<a href=#395 id=395 data-nosnippet>395</a>
+<a href=#396 id=396 data-nosnippet>396</a>            windows::Win32::Foundation::CloseHandle(target_process).ok();
+<a href=#397 id=397 data-nosnippet>397</a>
+<a href=#398 id=398 data-nosnippet>398</a>            <span class="kw">match </span>result {
+<a href=#399 id=399 data-nosnippet>399</a>                <span class="prelude-val">Ok</span>(()) =&gt; <span class="prelude-val">Some</span>(target_handle.<span class="number">0 </span><span class="kw">as </span>usize),
+<a href=#400 id=400 data-nosnippet>400</a>                <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#401 id=401 data-nosnippet>401</a>                    <span class="macro">tracing::error!</span>(<span class="string">"failed to duplicate IpcFile handle, {e}"</span>);
+<a href=#402 id=402 data-nosnippet>402</a>                    <span class="prelude-val">None
+<a href=#403 id=403 data-nosnippet>403</a>                </span>}
+<a href=#404 id=404 data-nosnippet>404</a>            }
+<a href=#405 id=405 data-nosnippet>405</a>        } <span class="kw">else </span>{
+<a href=#406 id=406 data-nosnippet>406</a>            <span class="macro">tracing::error!</span>(<span class="string">"failed to connect to target process for IpcFile handle duplication"</span>);
+<a href=#407 id=407 data-nosnippet>407</a>            <span class="prelude-val">None
+<a href=#408 id=408 data-nosnippet>408</a>        </span>}
+<a href=#409 id=409 data-nosnippet>409</a>    }
+<a href=#410 id=410 data-nosnippet>410</a>}
 </code></pre></div></section></main></body></html>
