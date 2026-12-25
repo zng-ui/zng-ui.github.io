@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["VERSION"],"enum":["RunError"],"fn":["run_worker"],"struct":["RequestArgs","Worker","WorkerCrashError"]};
+window.SIDEBAR_ITEMS = {"constant":["VERSION"],"enum":["RunError"],"struct":["RequestArgs","Worker","WorkerClient","WorkerCrashError","WorkerServer"]};

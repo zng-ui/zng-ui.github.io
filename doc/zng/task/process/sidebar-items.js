@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["tap","worker"]};
+window.SIDEBAR_ITEMS = {"fn":["is_elevated"],"mod":["tap","worker"]};
